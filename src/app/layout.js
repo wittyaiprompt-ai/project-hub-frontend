@@ -1,5 +1,6 @@
 import './globals.css';
 import ToastProvider from '@/components/providers/ToastProvider';
+import ReduxProvider from '@/components/providers/ReduxProvider';
 
 export const metadata = {
   title: 'ProjectHub',
@@ -10,8 +11,10 @@ export default function RootLayout({ children }) {
   return (
     <html lang="en">
       <body>
-        {children}
-        <ToastProvider />
+        <ReduxProvider>
+          {children}
+          <ToastProvider />
+        </ReduxProvider>
       </body>
     </html>
   );

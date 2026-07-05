@@ -2,16 +2,18 @@
 
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { useAuthStore } from '@/store/authStore';
+import { useDispatch, useSelector } from 'react-redux';
+import { initFromStorage } from '@/store/authSlice';
 import Spinner from '@/components/ui/Spinner';
 
 export default function AuthGuard({ children }) {
   const router = useRouter();
-  const { token, loading } = useAuthStore();
+  const dispatch = useDispatch();
+  const { token, loading } = useSelector((state) => state.auth);
 
   useEffect(() => {
-    useAuthStore.getState().init();
-  }, []);
+    dispatch(initFromStorage());
+  }, [dispatch]);
 
   useEffect(() => {
     if (!loading && !token) {

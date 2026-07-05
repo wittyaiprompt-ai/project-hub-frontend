@@ -2,14 +2,16 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useAuthStore } from '@/store/authStore';
+import { useDispatch, useSelector } from 'react-redux';
+import { logout } from '@/store/authSlice';
 
 export default function Navbar({ showConnection, connectionStatus }) {
   const router = useRouter();
-  const { user, logout } = useAuthStore();
+  const dispatch = useDispatch();
+  const user = useSelector((state) => state.auth.user);
 
   const handleLogout = () => {
-    logout();
+    dispatch(logout());
     router.push('/login');
   };
 

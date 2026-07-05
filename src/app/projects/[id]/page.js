@@ -8,12 +8,12 @@ import TaskBoard from '@/components/board/TaskBoard';
 import ProjectMembers from '@/components/projects/ProjectMembers';
 import Spinner from '@/components/ui/Spinner';
 import Alert from '@/components/ui/Alert';
-import { useTaskStore } from '@/store/taskStore';
+import { useSelector } from 'react-redux';
 import { api, ApiError } from '@/lib/api';
 
 export default function ProjectBoardPage() {
   const { id } = useParams();
-  const connectionStatus = useTaskStore((s) => s.connectionStatus);
+  const connectionStatus = useSelector((state) => state.tasks.connectionStatus);
 
   const [project, setProject] = useState(null);
   const [loading, setLoading] = useState(true);

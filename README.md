@@ -5,7 +5,8 @@ Next.js client for the internal project management system with real-time Kanban 
 ## Stack
 
 - Next.js 14 (App Router)
-- Zustand (state management)
+- Redux Toolkit (state management)
+- React Redux
 - Socket.IO client
 - react-toastify
 

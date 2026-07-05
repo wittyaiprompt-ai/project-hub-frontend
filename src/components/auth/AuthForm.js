@@ -6,14 +6,15 @@ import { useRouter } from 'next/navigation';
 import Input from '@/components/ui/Input';
 import PasswordInput from '@/components/ui/PasswordInput';
 import Button from '@/components/ui/Button';
-import { useAuthStore } from '@/store/authStore';
+import { useDispatch } from 'react-redux';
+import { loginUser, registerUser } from '@/store/authSlice';
 import { ApiError } from '@/lib/api';
 import { notify } from '@/lib/notify';
 import { sanitizeName, validators } from '@/lib/validation';
 
 export default function AuthForm({ mode = 'login' }) {
   const router = useRouter();
-  const { login, register } = useAuthStore();
+  const dispatch = useDispatch();
   const isLogin = mode === 'login';
 
   const [form, setForm] = useState({ name: '', email: '', password: '' });
@@ -79,10 +80,10 @@ export default function AuthForm({ mode = 'login' }) {
       };
 
       if (isLogin) {
-        await login(payload);
+        await dispatch(loginUser(payload)).unwrap();
         notify.success('Signed in');
       } else {
-        await register({ ...payload, name: form.name.trim() });
+        await dispatch(registerUser({ ...payload, name: form.name.trim() })).unwrap();
         notify.success('Account created');
       }
       router.push('/projects');

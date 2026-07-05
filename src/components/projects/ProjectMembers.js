@@ -5,12 +5,12 @@ import Modal from '@/components/ui/Modal';
 import Button from '@/components/ui/Button';
 import UserAvatar from '@/components/ui/UserAvatar';
 import Spinner from '@/components/ui/Spinner';
-import { useAuthStore } from '@/store/authStore';
+import { useSelector } from 'react-redux';
 import { api, ApiError } from '@/lib/api';
 import { notify } from '@/lib/notify';
 
 export default function ProjectMembers({ project, onUpdate }) {
-  const { user } = useAuthStore();
+  const user = useSelector((state) => state.auth.user);
   const [open, setOpen] = useState(false);
   const [available, setAvailable] = useState([]);
   const [loadingUsers, setLoadingUsers] = useState(false);

@@ -2,14 +2,24 @@
 
 import { useEffect, useCallback, useState } from 'react';
 import Link from 'next/link';
+import { useDispatch, useSelector } from 'react-redux';
 import TaskColumn from './TaskColumn';
 import TaskModal from './TaskModal';
 import Button from '@/components/ui/Button';
 import Spinner from '@/components/ui/Spinner';
 import Alert from '@/components/ui/Alert';
 import { STATUSES } from '@/constants/task';
-import { useTaskStore } from '@/store/taskStore';
-import { useAuthStore } from '@/store/authStore';
+import {
+  setTasks,
+  setLoading,
+  setError,
+  setConnectionStatus,
+  addTask,
+  updateTask,
+  removeTask,
+  moveTask,
+  resetTasks,
+} from '@/store/taskSlice';
 import { api, ApiError } from '@/lib/api';
 import { notify } from '@/lib/notify';
 import {
@@ -20,45 +30,32 @@ import {
 } from '@/lib/socket';
 
 export default function TaskBoard({ projectId, projectName, members = [] }) {
-  const { token } = useAuthStore();
-  const {
-    tasks,
-    loading,
-    error,
-    connectionStatus,
-    setTasks,
-    setLoading,
-    setError,
-    setConnectionStatus,
-    addTask,
-    updateTask,
-    removeTask,
-    moveTask,
-  } = useTaskStore();
+  const dispatch = useDispatch();
+  const token = useSelector((state) => state.auth.token);
+  const { tasks, loading, error, connectionStatus } = useSelector((state) => state.tasks);
 
   const [modalOpen, setModalOpen] = useState(false);
   const [selectedTask, setSelectedTask] = useState(null);
 
   const fetchTasks = useCallback(async () => {
-    setLoading(true);
-    setError(null);
+    dispatch(setLoading(true));
+    dispatch(setError(null));
     try {
       const res = await api.tasks.list(projectId);
-      setTasks(res.data);
+      dispatch(setTasks(res.data));
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Failed to load tasks');
+      dispatch(setError(err instanceof ApiError ? err.message : 'Failed to load tasks'));
     } finally {
-      setLoading(false);
+      dispatch(setLoading(false));
     }
-  }, [projectId, setTasks, setLoading, setError]);
+  }, [projectId, dispatch]);
 
   useEffect(() => {
     fetchTasks();
-
     return () => {
-      setTasks([]);
+      dispatch(resetTasks());
     };
-  }, [fetchTasks, setTasks]);
+  }, [fetchTasks, dispatch]);
 
   useEffect(() => {
     if (!token) return;
@@ -66,21 +63,21 @@ export default function TaskBoard({ projectId, projectName, members = [] }) {
     const socket = connectSocket(token);
 
     const onConnect = () => {
-      setConnectionStatus('connected');
+      dispatch(setConnectionStatus('connected'));
       joinProject(projectId);
     };
 
-    const onDisconnect = () => setConnectionStatus('disconnected');
-    const onReconnect = () => setConnectionStatus('reconnecting');
+    const onDisconnect = () => dispatch(setConnectionStatus('disconnected'));
+    const onReconnect = () => dispatch(setConnectionStatus('reconnecting'));
 
     socket.on('connect', onConnect);
     socket.on('disconnect', onDisconnect);
     socket.on('reconnect_attempt', onReconnect);
 
-    socket.on('task:created', ({ task }) => addTask(task));
-    socket.on('task:updated', ({ task }) => updateTask(task));
-    socket.on('task:moved', ({ task }) => updateTask(task));
-    socket.on('task:deleted', ({ taskId }) => removeTask(taskId));
+    socket.on('task:created', ({ task }) => dispatch(addTask(task)));
+    socket.on('task:updated', ({ task }) => dispatch(updateTask(task)));
+    socket.on('task:moved', ({ task }) => dispatch(updateTask(task)));
+    socket.on('task:deleted', ({ taskId }) => dispatch(removeTask(taskId)));
 
     if (socket.connected) {
       onConnect();
@@ -97,20 +94,20 @@ export default function TaskBoard({ projectId, projectName, members = [] }) {
       socket.off('task:deleted');
       disconnectSocket();
     };
-  }, [token, projectId, addTask, updateTask, removeTask, setConnectionStatus]);
+  }, [token, projectId, dispatch]);
 
   const handleDropTask = async (taskId, status, order) => {
     const task = tasks.find((t) => t._id === taskId);
     if (!task || task.status === status) return;
 
-    moveTask(taskId, status, order);
+    dispatch(moveTask({ taskId, status, order }));
 
     try {
       await api.tasks.updateStatus(taskId, { status, order });
     } catch (err) {
       fetchTasks();
       const msg = err instanceof ApiError ? err.message : 'Failed to move task';
-      setError(msg);
+      dispatch(setError(msg));
       notify.error(msg);
     }
   };
@@ -128,9 +125,9 @@ export default function TaskBoard({ projectId, projectName, members = [] }) {
   const handleSaved = (task) => {
     const exists = tasks.some((t) => t._id === task._id);
     if (exists) {
-      updateTask(task);
+      dispatch(updateTask(task));
     } else {
-      addTask(task);
+      dispatch(addTask(task));
     }
   };
 
@@ -175,7 +172,7 @@ export default function TaskBoard({ projectId, projectName, members = [] }) {
         task={selectedTask}
         members={members}
         onSaved={handleSaved}
-        onDeleted={removeTask}
+        onDeleted={(id) => dispatch(removeTask(id))}
       />
     </>
   );

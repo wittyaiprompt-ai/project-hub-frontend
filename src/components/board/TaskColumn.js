@@ -1,16 +1,13 @@
 'use client';
 
 import { useMemo } from 'react';
+import { useSelector } from 'react-redux';
 import TaskCard from './TaskCard';
-import { useTaskStore } from '@/store/taskStore';
+import { selectTasksByStatus } from '@/store/taskSlice';
 
 export default function TaskColumn({ status, label, onTaskClick, onDropTask }) {
-  const allTasks = useTaskStore((s) => s.tasks);
-
-  const tasks = useMemo(
-    () => allTasks.filter((t) => t.status === status).sort((a, b) => a.order - b.order),
-    [allTasks, status]
-  );
+  const selectColumnTasks = useMemo(() => selectTasksByStatus(status), [status]);
+  const tasks = useSelector(selectColumnTasks);
 
   const handleDragOver = (e) => {
     e.preventDefault();
