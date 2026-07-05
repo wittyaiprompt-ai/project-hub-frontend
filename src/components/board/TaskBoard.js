@@ -29,9 +29,10 @@ import {
   leaveProject,
 } from '@/lib/socket';
 
-export default function TaskBoard({ projectId, projectName, members = [] }) {
+export default function TaskBoard({ projectId, projectName, members = [], projectOwnerId }) {
   const dispatch = useDispatch();
   const token = useSelector((state) => state.auth.token);
+  const currentUserId = useSelector((state) => state.auth.user?._id);
   const { tasks, loading, error, connectionStatus } = useSelector((state) => state.tasks);
 
   const [modalOpen, setModalOpen] = useState(false);
@@ -184,6 +185,8 @@ export default function TaskBoard({ projectId, projectName, members = [] }) {
         projectId={projectId}
         task={selectedTask}
         members={members}
+        currentUserId={currentUserId}
+        projectOwnerId={projectOwnerId}
         onSaved={handleSaved}
         onDeleted={(id) => dispatch(removeTask(id))}
       />

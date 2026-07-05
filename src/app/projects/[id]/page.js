@@ -53,7 +53,12 @@ export default function ProjectBoardPage() {
                 <ProjectMembers project={project} onUpdate={setProject} />
               </div>
             </div>
-            <TaskBoard projectId={id} projectName={project.name} members={project.members} />
+            <TaskBoard
+              projectId={id}
+              projectName={project.name}
+              members={project.members}
+              projectOwnerId={project.owner._id}
+            />
           </>
         )}
       </div>

@@ -12,7 +12,17 @@ import { validators } from '@/lib/validation';
 
 const emptyForm = { title: '', description: '', priority: 'medium', assignee: '' };
 
-export default function TaskModal({ open, onClose, projectId, task, members = [], onSaved, onDeleted }) {
+export default function TaskModal({
+  open,
+  onClose,
+  projectId,
+  task,
+  members = [],
+  currentUserId,
+  projectOwnerId,
+  onSaved,
+  onDeleted,
+}) {
   const isEdit = !!task;
   const [form, setForm] = useState(emptyForm);
   const [error, setError] = useState('');
@@ -75,6 +85,13 @@ export default function TaskModal({ open, onClose, projectId, task, members = []
       setLoading(false);
     }
   };
+
+  const canDelete =
+    isEdit &&
+    currentUserId &&
+    (task.createdBy?._id === currentUserId ||
+      task.createdBy === currentUserId ||
+      projectOwnerId === currentUserId);
 
   const handleDelete = async () => {
     if (!task) return;
@@ -147,7 +164,7 @@ export default function TaskModal({ open, onClose, projectId, task, members = []
           </select>
         </div>
         <div className="modal-actions">
-          {isEdit && (
+          {canDelete && (
             <Button variant="danger" type="button" onClick={handleDelete} loading={loading}>
               Delete
             </Button>
