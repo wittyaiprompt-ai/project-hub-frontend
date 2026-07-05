@@ -60,7 +60,8 @@ export default function TaskBoard({ projectId, projectName, members = [] }) {
   useEffect(() => {
     if (!token) return;
 
-    const socket = connectSocket(token);
+    let active = true;
+    let socket;
 
     const onConnect = () => {
       dispatch(setConnectionStatus('connected'));
@@ -69,29 +70,41 @@ export default function TaskBoard({ projectId, projectName, members = [] }) {
 
     const onDisconnect = () => dispatch(setConnectionStatus('disconnected'));
     const onReconnect = () => dispatch(setConnectionStatus('reconnecting'));
+    const onConnectError = () => dispatch(setConnectionStatus('reconnecting'));
 
-    socket.on('connect', onConnect);
-    socket.on('disconnect', onDisconnect);
-    socket.on('reconnect_attempt', onReconnect);
+    (async () => {
+      dispatch(setConnectionStatus('reconnecting'));
+      socket = await connectSocket(token);
+      if (!active) return;
 
-    socket.on('task:created', ({ task }) => dispatch(addTask(task)));
-    socket.on('task:updated', ({ task }) => dispatch(updateTask(task)));
-    socket.on('task:moved', ({ task }) => dispatch(updateTask(task)));
-    socket.on('task:deleted', ({ taskId }) => dispatch(removeTask(taskId)));
+      socket.on('connect', onConnect);
+      socket.on('disconnect', onDisconnect);
+      socket.on('reconnect_attempt', onReconnect);
+      socket.on('connect_error', onConnectError);
 
-    if (socket.connected) {
-      onConnect();
-    }
+      socket.on('task:created', ({ task }) => dispatch(addTask(task)));
+      socket.on('task:updated', ({ task }) => dispatch(updateTask(task)));
+      socket.on('task:moved', ({ task }) => dispatch(updateTask(task)));
+      socket.on('task:deleted', ({ taskId }) => dispatch(removeTask(taskId)));
+
+      if (socket.connected) {
+        onConnect();
+      }
+    })();
 
     return () => {
+      active = false;
       leaveProject(projectId);
-      socket.off('connect', onConnect);
-      socket.off('disconnect', onDisconnect);
-      socket.off('reconnect_attempt', onReconnect);
-      socket.off('task:created');
-      socket.off('task:updated');
-      socket.off('task:moved');
-      socket.off('task:deleted');
+      if (socket) {
+        socket.off('connect', onConnect);
+        socket.off('disconnect', onDisconnect);
+        socket.off('reconnect_attempt', onReconnect);
+        socket.off('connect_error', onConnectError);
+        socket.off('task:created');
+        socket.off('task:updated');
+        socket.off('task:moved');
+        socket.off('task:deleted');
+      }
       disconnectSocket();
     };
   }, [token, projectId, dispatch]);

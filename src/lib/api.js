@@ -1,4 +1,9 @@
+import { ensureBackendReady } from './wakeBackend';
+
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api';
+
+const RETRYABLE_STATUSES = new Set([502, 503, 504]);
+const MAX_RETRIES = 3;
 
 class ApiError extends Error {
   constructor(message, status) {
@@ -12,7 +17,13 @@ const getToken = () => {
   return localStorage.getItem('token');
 };
 
-const request = async (endpoint, options = {}) => {
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+const request = async (endpoint, options = {}, attempt = 0) => {
+  if (attempt === 0) {
+    await ensureBackendReady();
+  }
+
   const token = getToken();
 
   const headers = {
@@ -25,7 +36,7 @@ const request = async (endpoint, options = {}) => {
   }
 
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 15000);
+  const timeout = setTimeout(() => controller.abort(), 20000);
 
   try {
     const res = await fetch(`${API_URL}${endpoint}`, {
@@ -37,16 +48,32 @@ const request = async (endpoint, options = {}) => {
     const data = await res.json().catch(() => ({}));
 
     if (!res.ok) {
+      if (RETRYABLE_STATUSES.has(res.status) && attempt < MAX_RETRIES) {
+        await sleep(1500 * (attempt + 1));
+        return request(endpoint, options, attempt + 1);
+      }
+
       throw new ApiError(data.message || 'Something went wrong', res.status);
     }
 
     return data;
   } catch (err) {
     if (err.name === 'AbortError') {
-      throw new ApiError('Request timed out — is the backend running?', 0);
+      if (attempt < MAX_RETRIES) {
+        await sleep(1500 * (attempt + 1));
+        return request(endpoint, options, attempt + 1);
+      }
+      throw new ApiError('Request timed out — server may be waking up. Try again.', 0);
     }
+
     if (err instanceof ApiError) throw err;
-    throw new ApiError('Cannot reach server — check backend is running on port 5000', 0);
+
+    if (attempt < MAX_RETRIES) {
+      await sleep(1500 * (attempt + 1));
+      return request(endpoint, options, attempt + 1);
+    }
+
+    throw new ApiError('Cannot reach server — it may be waking up. Refresh and wait a few seconds.', 0);
   } finally {
     clearTimeout(timeout);
   }
