@@ -10,7 +10,7 @@ Next.js client for the internal project management system with real-time Kanban 
 |---------|-----|
 | App | [regal-mermaid-148817.netlify.app](https://regal-mermaid-148817.netlify.app) |
 | Backend API | [project-hub-backend-q5me.onrender.com/api](https://project-hub-backend-q5me.onrender.com/api) |
-| GitHub | [project-hub-fe](https://github.com/wittyaiprompt-ai/project-hub-fe) |
+| GitHub | [project-hub-frontend](https://github.com/wittyaiprompt-ai/project-hub-frontend) |
 
 ## Stack
 
@@ -48,7 +48,7 @@ NEXT_PUBLIC_SOCKET_URL=https://project-hub-backend-q5me.onrender.com
 
 ## Deploy on Netlify
 
-1. Import the GitHub repo: https://github.com/wittyaiprompt-ai/project-hub-fe
+1. Import the GitHub repo: https://github.com/wittyaiprompt-ai/project-hub-frontend
 2. Build command: `npm run build` (auto from `netlify.toml`)
 3. Do **not** set a custom publish directory — the Next.js plugin handles it
 4. Environment variables:
@@ -60,7 +60,7 @@ NEXT_PUBLIC_SOCKET_URL=https://project-hub-backend-q5me.onrender.com
 
 ## Backend repo
 
-[project-hub-be](https://github.com/wittyaiprompt-ai/project-hub-be)
+[project-hub-backend](https://github.com/wittyaiprompt-ai/project-hub-backend)
 
 ## License
 
